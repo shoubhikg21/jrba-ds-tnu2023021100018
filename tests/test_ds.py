@@ -117,3 +117,22 @@ def test_abtest_main_prints(capsys):
     assert abtest.main([]) == 0
     out = capsys.readouterr().out
     assert "z = 2.896, p-value = 0.0038" in out
+
+# --- forecast.py ---
+def test_mae_and_mape():
+    assert forecast.mae([10, 20], [12, 17]) == 2.5
+    assert forecast.mape([100, 200], [110, 180]) == 10.0
+
+
+def test_model_beats_baseline():
+    df = forecast.load_weekly()
+    train, test = forecast.time_split(df)
+    model = forecast.fit_model(train)
+    model_mae = forecast.mae(test["orders"], model.predict(test))
+    base_mae = forecast.mae(test["orders"], forecast.baseline_forecast(train, test))
+    assert model_mae < base_mae
+
+
+def test_pongal_what_if():
+    full = forecast.fit_model(forecast.load_weekly())
+    assert forecast.what_if(full, 107, 1, 25, 15) == (721, 680, 761)
