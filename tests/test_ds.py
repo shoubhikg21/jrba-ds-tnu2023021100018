@@ -48,3 +48,6 @@ def test_two_sided_p_value():
 def test_bonferroni_multiplies_and_caps_at_1():
     assert stats_utils.bonferroni([0.0001, 0.1343, 0.0384]) == [0.0003, 0.4029, 0.1152]
     assert stats_utils.bonferroni([0.02, 0.5]) == [0.04, 1.0]
+
+def test_mape_skips_zero_actuals():
+    assert stats_utils.mape([100, 0, 200], [90, 5, 230]) == 12.5
