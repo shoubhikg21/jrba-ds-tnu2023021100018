@@ -100,3 +100,20 @@ def test_analysis_main_writes_files(tmp_path, monkeypatch):
     assert analysis.main([src]) == 0
     assert (tmp_path / "out" / "orders_clean.csv").exists()
     assert (tmp_path / "out" / "late_by_courier.png").exists()
+
+# --- abtest.py ---
+def test_srm_check_broken_split():
+    assert abtest.srm_check(5000, 5300) == 0.0031
+
+
+def test_proportion_test_is_two_sided():
+    up = abtest.proportion_test(200, 5000, 250, 5000)
+    down = abtest.proportion_test(250, 5000, 200, 5000)
+    assert up["z"] == 2.412
+    assert up["p_value"] == down["p_value"] == 0.0159
+
+
+def test_abtest_main_prints(capsys):
+    assert abtest.main([]) == 0
+    out = capsys.readouterr().out
+    assert "z = 2.896, p-value = 0.0038" in out
