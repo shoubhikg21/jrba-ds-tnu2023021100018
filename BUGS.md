@@ -1,0 +1,9 @@
+# Bugs fixed in stats_utils.py
+
+| # | Function | What goes wrong | Cause in the code | Fix | How I found it |
+|---|---|---|---|---|---|
+| 1 | pct_change | pct_change(200, 250) gives 20.0 instead of 25.0 | Divides by `new` instead of `old` | Changed `/ new` to `/ old` | The starter test failed with `assert 20.0 == 25.0`; my test pct_change(250, 200) failed with `-25.0 == -20.0` |
+| 2 | sample_std | Gives 2.0 instead of 2.138 for [2, 4, 4, 4, 5, 5, 7, 9] | Divides by `len(values)` (n), which is the population formula | Changed to `(len(values) - 1)` | My test failed with `assert 2.0 == 2.138`; checked with `np.std(values, ddof=1)`, which gives 2.138 |
+| 3 | proportion_ci | proportion_ci(48, 1200) gives (0.0397, 0.0403) instead of (0.0289, 0.0511); the interval is far too narrow | `/ n` is outside the square root: `math.sqrt(p * (1 - p)) / n` | Moved it inside: `math.sqrt(p * (1 - p) / n)` | My test failed with `(0.0397, 0.0403) == (0.0289, 0.0511)`; compared the code with the formula p ± z × √(p(1 − p)/n) in the rules |
+| 4 | two_sided_p | two_sided_p(1.96) gives 0.025 instead of 0.05, and two_sided_p(-2.896) gives about 0.998 instead of 0.0038 | Computes only one tail, `1 - cdf(z)`, and does not use abs(z) | Changed to `2 * (1 - NormalDist().cdf(abs(z)))` | My test failed with `assert 0.025 == 0.05`; z = 1.96 must give 0.05 two-sided; also tested a negative z |
+| 5 | bonferroni | bonferroni([0.0001, 0.1343, 0.0384]) gives [0.0, 0.0448, 0.0128] instead of [0.0003, 0.4029, 0.1152]; p-values got smaller instead of larger, and nothing was capped at 1.0 | Divides by k (`p / k`) and has no cap | Changed to `min(1.0, p * k)` | My test failed; the results did not match the p_bonferroni column printed by abtest.py (iOS 0.1152), and bonferroni([0.02, 0.5]) must cap at 1.0 |
