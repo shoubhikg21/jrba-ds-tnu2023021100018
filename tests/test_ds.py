@@ -51,3 +51,52 @@ def test_bonferroni_multiplies_and_caps_at_1():
 
 def test_mape_skips_zero_actuals():
     assert stats_utils.mape([100, 0, 200], [90, 5, 230]) == 12.5
+
+# --- analysis.py ---
+def test_clean_orders_does_not_change_input():
+    raw = analysis.load_raw("data/orders.csv")
+    before = raw.copy()
+    analysis.clean_orders(raw)
+    pd.testing.assert_frame_equal(raw, before)
+
+
+def test_clean_orders_first_row_and_payment(orders):
+    assert orders.loc[0, "order_id"] == "NH25001"
+    assert orders.loc[0, "revenue"] == 500
+    assert set(orders["payment"]) == {"CARD", "COD", "UPI"}
+
+
+def test_kpis(orders):
+    k = analysis.kpis(orders)
+    assert k["customers"] == 329
+    assert k["revenue"] == 2926610
+    assert k["return_pct"] == 5.9
+
+
+def test_late_rate_table_all_column(orders):
+    table = analysis.late_rate_table(orders)
+    assert table.loc["SwiftShip", "All"] == 15.9
+    assert table.loc["Vel Couriers", "All"] == 10.8
+
+
+def test_sql_revenue_by_category(orders):
+    results = analysis.run_queries(orders)
+    top = results["revenue_by_category"].iloc[0]
+    assert top["category"] == "Saree"
+    assert top["revenue"] == 2225800
+
+
+def test_load_raw_missing_file_raises():
+    with pytest.raises(FileNotFoundError):
+        analysis.load_raw("data/no_such_file.csv")
+
+
+from pathlib import Path
+
+
+def test_analysis_main_writes_files(tmp_path, monkeypatch):
+    src = str(Path("data/orders.csv").resolve())
+    monkeypatch.chdir(tmp_path)
+    assert analysis.main([src]) == 0
+    assert (tmp_path / "out" / "orders_clean.csv").exists()
+    assert (tmp_path / "out" / "late_by_courier.png").exists()
